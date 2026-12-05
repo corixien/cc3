@@ -4,7 +4,7 @@ export const KEY_ENTER = "\r";
 export const KEY_ESCAPE = "\x1b";
 export const KEY_CTRL_C = "\x03";
 export const KEY_DOWN = "\x1b[B";
-export const KEY_UP = "\x1b[A";
+const KEY_UP = "\x1b[A";
 export const KEY_SHIFT_TAB = "\x1b[Z";
 
 const PASTE_START = "\x1b[200~";

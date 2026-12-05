@@ -12,7 +12,16 @@ import { environmentServerConfigsAtom } from "./state/server";
 import { threadEnvironment } from "./state/threads";
 import { useSplitViewStore } from "./splitViewStore";
 import { resolveThreadRouteTarget } from "./threadRoutes";
-import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts";
+import {
+  DEFAULT_MODEL_BY_PROVIDER,
+  DEFAULT_SERVER_SETTINGS,
+  ProviderDriverKind,
+  ProviderInstanceId,
+} from "@t3tools/contracts";
+
+const CLAUDE_INSTANCE_ID = ProviderInstanceId.make("claudeAgent");
+const CLAUDE_DRIVER_KIND = ProviderDriverKind.make("claudeAgent");
+import { DEFAULT_INTERACTION_MODE, DEFAULT_RUNTIME_MODE } from "./types";
 
 const STORAGE_KEY = "cc3:unused-new-chats:v1";
 const GRACE_MS = 1_500;
@@ -39,7 +48,7 @@ const writeTracked = (chats: ReadonlyArray<TrackedChat>) => {
   }
 };
 
-export function trackNewChat(chat: TrackedChat): void {
+function trackNewChat(chat: TrackedChat): void {
   const rest = readTracked().filter((entry) => entry.threadId !== chat.threadId);
   writeTracked([...rest, chat]);
 }
@@ -57,10 +66,17 @@ function resolveDraftModelSelection(
   const picked = active ? (composer?.modelSelectionByProvider[active] ?? null) : null;
   if (picked) return picked;
   const config = appAtomRegistry.get(environmentServerConfigsAtom).get(projectRef.environmentId);
-  return resolveProjectDefaultProviderModelSelection(
+  const resolved = resolveProjectDefaultProviderModelSelection(
     config?.providers ?? [],
     config?.settings ?? DEFAULT_SERVER_SETTINGS,
     projectRef.projectId,
+  );
+  // CC3 chats are Claude chats. Before the providers have loaded, the default is not known yet.
+  return (
+    resolved ?? {
+      instanceId: CLAUDE_INSTANCE_ID,
+      model: DEFAULT_MODEL_BY_PROVIDER[CLAUDE_DRIVER_KIND]!,
+    }
   );
 }
 
@@ -75,7 +91,8 @@ export async function materializeNewChat(
   const store = useComposerDraftStore.getState();
   const session = store.getDraftSession(input.draftId);
   const modelSelection = resolveDraftModelSelection(input.draftId, input.projectRef);
-  if (!session || !modelSelection) return;
+  // Until the providers have loaded, the default selection has no model; the server rejects it.
+  if (!session || !modelSelection?.model) return;
   const result = await runAtomCommand(
     registry,
     threadEnvironment.create,
@@ -87,8 +104,9 @@ export async function materializeNewChat(
         // oxlint-disable-next-line t3code/no-untranslated-copy -- replaced by the title generated from the first message
         title: "New chat",
         modelSelection,
-        runtimeMode: session.runtimeMode,
-        interactionMode: session.interactionMode,
+        // A fresh draft has no mode chosen yet; the server rejects null, so use the defaults.
+        runtimeMode: session.runtimeMode ?? DEFAULT_RUNTIME_MODE,
+        interactionMode: session.interactionMode ?? DEFAULT_INTERACTION_MODE,
         branch: session.branch,
         worktreePath: session.worktreePath,
         createdAt: new Date().toISOString(),

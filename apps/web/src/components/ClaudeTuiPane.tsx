@@ -80,7 +80,8 @@ export function ClaudeTuiPane(props: ClaudeTuiPaneProps) {
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a draft needs its server thread before the TUI starts, so the chat shows up in the sidebar.
   useEffect(() => {
-    if (!isDraft || createdRef.current) return;
+    // The provider list may still be loading, when the default selection has no model yet.
+    if (!isDraft || createdRef.current || !props.modelSelection.model) return;
     createdRef.current = true;
     void createThread({
       environmentId,

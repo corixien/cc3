@@ -5,7 +5,7 @@ import * as Schema from "effect/Schema";
 
 import type * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
 
-export const CC3_TUI_MCP_ENV = "CC3_TUI_MCP_CONFIG";
+const CC3_TUI_MCP_ENV = "CC3_TUI_MCP_CONFIG";
 
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 

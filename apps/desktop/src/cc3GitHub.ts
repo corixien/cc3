@@ -19,7 +19,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 
-export const CC3_GITHUB_CHANNEL = "cc3:github";
+const CC3_GITHUB_CHANNEL = "cc3:github";
 
 const REPO = /^[\w.-]+\/[\w.-]+$/;
 const OWNER = /^[\w.-]+$/;

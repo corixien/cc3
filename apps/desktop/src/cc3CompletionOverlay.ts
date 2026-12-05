@@ -2,7 +2,7 @@
 // shows it in the middle; a click on the card opens the chat, a click anywhere else dismisses it.
 import * as Electron from "electron";
 
-export const CC3_COMPLETION_OVERLAY_CHANNEL = "cc3:completion-overlay";
+const CC3_COMPLETION_OVERLAY_CHANNEL = "cc3:completion-overlay";
 
 interface OverlayInput {
   readonly title: string;

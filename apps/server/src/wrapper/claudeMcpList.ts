@@ -3,7 +3,7 @@
 import * as NodeChildProcess from "node:child_process";
 
 /** Parses `claude mcp list` lines such as `name: target - ✔ Connected`. */
-export function parseClaudeCliMcpList(output: string): Array<{ name: string; status: string }> {
+function parseClaudeCliMcpList(output: string): Array<{ name: string; status: string }> {
   const servers: Array<{ name: string; status: string }> = [];
   for (const line of output.split("\n")) {
     const separator = line.indexOf(": ");

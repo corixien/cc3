@@ -85,7 +85,7 @@ export function NewRepoForm(props: {
   );
 }
 
-export function NewBranchForm(props: {
+function NewBranchForm(props: {
   readonly base: string;
   readonly local: boolean;
   readonly busy: boolean;

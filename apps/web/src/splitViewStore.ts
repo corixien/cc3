@@ -5,8 +5,8 @@ import { create } from "zustand";
 
 export type SplitFocus = "left" | "right";
 
-export const SPLIT_RATIO_MIN = 0.25;
-export const SPLIT_RATIO_MAX = 0.75;
+const SPLIT_RATIO_MIN = 0.25;
+const SPLIT_RATIO_MAX = 0.75;
 
 interface SplitViewState {
   readonly secondary: ScopedThreadRef | null;

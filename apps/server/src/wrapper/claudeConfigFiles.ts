@@ -5,7 +5,7 @@ import * as NodeFs from "node:fs/promises";
 import * as NodeOs from "node:os";
 import * as NodePath from "node:path";
 
-export const CONFIG_COMMAND_PREFIX = "/cc3-config ";
+const CONFIG_COMMAND_PREFIX = "/cc3-config ";
 
 export type ConfigScope = "user" | "project" | "local";
 export type ConfigKind = "settings" | "memory" | "agent" | "command" | "style";

@@ -3,7 +3,7 @@ import { DETAILS_CARD_CLEARANCE } from "./chatCanvasLayout";
 
 export const THREAD_DETAILS_CARD_GAP = 12;
 // The card ends where the composer bar ends: the status strip below it reserves this much.
-export const THREAD_DETAILS_CARD_BOTTOM_INSET = 52;
+const THREAD_DETAILS_CARD_BOTTOM_INSET = 52;
 // Keep in sync with --thread-details-panel-width.
 const THREAD_DETAILS_CARD_WIDTH = 280;
 

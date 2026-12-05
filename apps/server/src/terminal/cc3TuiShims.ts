@@ -1,20 +1,24 @@
 // CC3: helper commands the Claude TUI gets on its PATH, plus the instructions that tell Claude about them.
 // They talk to CC3 through an OSC sequence on the TTY (client side) or the terminal history files.
+// Git Bash on Windows (ConPTY) has /dev/cons* instead of /dev/pts/*, and paths must be native there.
+const NATIVE_PATH = String.raw`native() { cygpath -w "$1" 2>/dev/null || printf %s "$1"; }`;
+
 export const CC3_TUI_SHIMS: Readonly<Record<string, string>> = {
   "cc3-tty": String.raw`#!/bin/sh
 p=$PPID
 while [ -n "$p" ] && [ "$p" -gt 1 ]; do
   for fd in 0 1 2; do
     t=$(readlink "/proc/$p/fd/$fd" 2>/dev/null)
-    case "$t" in /dev/pts/*) echo "$t"; exit 0 ;; esac
+    case "$t" in /dev/pts/*|/dev/cons*) echo "$t"; exit 0 ;; esac
   done
   p=$(awk '{print $4}' "/proc/$p/stat" 2>/dev/null)
 done
 echo /dev/tty
 `,
   "cc3-cwd": String.raw`#!/bin/sh
+${NATIVE_PATH}
 in=$(cat)
-cwd=$(printf %s "$in" | sed -n 's/.*"cwd" *: *"\([^"]*\)".*/\1/p' | head -n 1)
+cwd=$(printf %s "$in" | sed -n 's/.*"cwd" *: *"\([^"]*\)".*/\1/p' | head -n 1 | sed 's#\\\\#/#g')
 cmd=$(printf %s "$in" | sed -n 's/.*"command" *: *"\(\([^"\\]\|\\.\)*\)".*/\1/p' | head -n 1)
 c="$cwd"
 if printf %s "$cmd" | grep -qE '(^|[;&| ])cd( |$|;|&|[|])'; then
@@ -31,12 +35,14 @@ if printf %s "$cmd" | grep -qE '(^|[;&|( ])(git|gh)( |$)'; then
   printf '\033]777;cc3-git;1\007' > "$(cc3-tty)"
 fi
 [ -n "$c" ] || exit 0
+c=$(native "$c")
 printf '\033]777;cc3-cwd;%s\007' "$(printf %s "$c" | base64 -w0)" > "$(cc3-tty)"
 `,
   "cc3-cwd-watch": String.raw`#!/bin/sh
+${NATIVE_PATH}
 pid="$1"; tty="$2"; last=
 while [ -d "/proc/$pid" ]; do
-  c=$(readlink "/proc/$pid/cwd")
+  c=$(native "$(readlink "/proc/$pid/cwd")")
   if [ "$c" != "$last" ]; then
     last="$c"
     printf '\033]777;cc3-cwd;%s\007' "$(printf %s "$c" | base64 -w0)" > "$tty"
@@ -53,8 +59,10 @@ printf '\033]777;cc3-term;%s\007' "$(printf %s "$*" | base64 -w0)" > "$(cc3-tty)
 echo "Command typed into CC3's terminal. It is not run until the user presses Enter. Read the result with cc3-terminal-output."
 `,
   "cc3-open-file": String.raw`#!/bin/sh
+${NATIVE_PATH}
 [ $# -gt 0 ] || { echo "usage: cc3-open-file <path>[:line]" >&2; exit 2; }
 case "$1" in /*) p="$1" ;; *) p="$PWD/$1" ;; esac
+p=$(native "$p")
 printf '\033]777;cc3-file;%s\007' "$(printf %s "$p" | base64 -w0)" > "$(cc3-tty)"
 echo "Opened in CC3's file viewer."
 `,

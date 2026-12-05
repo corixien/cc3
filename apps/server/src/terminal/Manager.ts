@@ -1,5 +1,7 @@
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- Effect's Crypto digest is effectful; a sync hash keeps historyPath a plain function.
 import { CC3_TUI_SHIMS, CC3_TUI_SYSTEM_PROMPT } from "./cc3TuiShims.ts";
+import { cc3TuiWindowsScript, resolveGitBashPath } from "./cc3TuiWindows.ts";
+import { makeTuiStartupDialogAnswerer } from "./cc3TuiStartupDialog.ts";
 import * as NodeCrypto from "node:crypto";
 
 import { withWorkspaceLease } from "../workspace/workspaceLease.ts";
@@ -648,7 +650,13 @@ function cc3ClaudeTuiShellCandidate(
   runtimeEnv: Record<string, string> | null,
   platform: NodeJS.Platform,
 ): ShellCandidate | null {
-  if (platform === "win32" || !runtimeEnv?.CC3_TUI_SESSION) return null;
+  if (!runtimeEnv?.CC3_TUI_SESSION) return null;
+  if (platform === "win32") {
+    const gitBash = resolveGitBashPath(process.env);
+    return gitBash === null
+      ? null
+      : { shell: gitBash, args: ["-c", cc3TuiWindowsScript(gitBash, CC3_CLAUDE_TUI_SCRIPT)] };
+  }
   return { shell: "/bin/sh", args: ["-c", CC3_CLAUDE_TUI_SCRIPT] };
 }
 
@@ -2995,13 +3003,19 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
               session.pid = processPid;
               session.status = "running";
               // onExit may replay an exit immediately; accept it before subscribing.
+              // CC3: a chat's Claude TUI answers its folder-trust dialog itself (see cc3TuiStartupDialog.ts).
+              const startupDialog = session.runtimeEnv?.CC3_TUI_SESSION
+                ? makeTuiStartupDialogAnswerer((data) => spawnResult.process.write(data))
+                : undefined;
               session.unsubscribeData = spawnResult.process.onData((data) => {
+                startupDialog?.push(data);
                 if (!enqueueProcessEvent(session, processPid, { type: "output", data })) {
                   return;
                 }
                 if (eventsActivated) runFork(drainProcessEvents(session, processPid));
               });
               session.unsubscribeExit = spawnResult.process.onExit((event) => {
+                startupDialog?.dispose();
                 if (!enqueueProcessEvent(session, processPid, { type: "exit", event })) {
                   return;
                 }

@@ -5,7 +5,6 @@ import xtermHeadless from "@xterm/headless";
 
 const { Terminal } = xtermHeadless;
 
-// oxlint-disable-next-line no-control-regex -- terminal escape sequences are the input
 const ANSI = /\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[()][0-9A-Za-z]|[=>])/g;
 
 export function stripAnsi(text: string): string {
@@ -21,6 +20,11 @@ export class ScreenBuffer {
 
   push(chunk: string): void {
     this.terminal.write(chunk);
+  }
+
+  /** Resolves once the emulator has processed the chunk, so the screen can be read right after. */
+  settle(chunk: string): Promise<void> {
+    return new Promise((resolve) => this.terminal.write(chunk, resolve));
   }
 
   resize(cols: number, rows: number): void {

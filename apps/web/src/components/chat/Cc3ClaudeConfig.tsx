@@ -8,7 +8,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import type { Cc3RunClaudeCommand } from "./Cc3ClaudeManager";
 
-export const CONFIG_TABS = [
+const CONFIG_TABS = [
   "permissions",
   "hooks",
   "agents",

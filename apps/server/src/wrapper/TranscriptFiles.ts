@@ -28,7 +28,7 @@ function promptMapPath(transcriptPath: string): string {
 }
 
 /** Adapter message uuid -> uuid the CLI gave the same prompt in its transcript. */
-export function readPromptMap(transcriptPath: string): Record<string, string> {
+function readPromptMap(transcriptPath: string): Record<string, string> {
   try {
     const parsed: unknown = JSON.parse(NodeFs.readFileSync(promptMapPath(transcriptPath), "utf8"));
     return isRecord(parsed) ? (parsed as Record<string, string>) : {};

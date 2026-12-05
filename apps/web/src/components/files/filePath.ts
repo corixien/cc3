@@ -87,7 +87,7 @@ export function fileBreadcrumbChildren(
     });
 }
 
-export function fileBreadcrumbParent(directoryPath: string): string | null {
+function fileBreadcrumbParent(directoryPath: string): string | null {
   if (!directoryPath) return null;
   const separatorIndex = directoryPath.lastIndexOf("/");
   return separatorIndex === -1 ? "" : directoryPath.slice(0, separatorIndex);

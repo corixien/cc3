@@ -23,7 +23,7 @@ export function nextFileCommentId(): string {
   return `file-comment-${Date.now()}-${fileCommentSequence}`;
 }
 
-export function normalizeFileCommentRange(range: SelectedLineRange): {
+function normalizeFileCommentRange(range: SelectedLineRange): {
   startLine: number;
   endLine: number;
 } {
