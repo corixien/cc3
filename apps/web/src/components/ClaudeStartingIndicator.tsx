@@ -3,15 +3,20 @@ import { useEffect, useState } from "react";
 
 // Starting Claude can be slow; after this the TUI is shown even if the welcome text was not seen.
 const GIVE_UP_AFTER_MS = 30_000;
-const DOT_INTERVAL_MS = 500;
+// The frames change in steps rather than with a running CSS animation, so the GPU stays idle.
+const FRAME_INTERVAL_MS = 110;
+const FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"] as const;
 
 export function ClaudeStartingIndicator(props: { readonly onTimeout: () => void }) {
-  const [dots, setDots] = useState(1);
+  const [frame, setFrame] = useState(0);
   const { onTimeout } = props;
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the dots and the give-up timer run only while Claude starts
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the frame and the give-up timer run only while Claude starts
   useEffect(() => {
-    const tick = setInterval(() => setDots((count) => (count % 3) + 1), DOT_INTERVAL_MS);
+    const tick = setInterval(
+      () => setFrame((count) => (count + 1) % FRAMES.length),
+      FRAME_INTERVAL_MS,
+    );
     const giveUp = setTimeout(onTimeout, GIVE_UP_AFTER_MS);
     return () => {
       clearInterval(tick);
@@ -20,8 +25,14 @@ export function ClaudeStartingIndicator(props: { readonly onTimeout: () => void 
   }, [onTimeout]);
 
   return (
-    <div className="absolute inset-0 flex items-center justify-center bg-black" role="status">
-      <span className="font-mono text-sm text-muted-foreground">CC3{".".repeat(dots)}</span>
+    <div
+      className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black"
+      role="status"
+    >
+      <span className="font-mono text-2xl font-semibold tracking-widest text-white">CC3</span>
+      <span className="font-mono text-2xl text-white" aria-hidden="true">
+        {FRAMES[frame]}
+      </span>
     </div>
   );
 }
