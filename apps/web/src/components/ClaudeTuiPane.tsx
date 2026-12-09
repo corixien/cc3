@@ -202,7 +202,7 @@ export function ClaudeTuiPane(props: ClaudeTuiPaneProps) {
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- only the panel appearing matters
   }, [hasPlainFiles]);
   const handleSubmitLine = useStableCallback((line: string) => {
-    if (line === "/new") {
+    if (line === "/new" || line === "/clear") {
       props.onNewChat();
       return true;
     }
