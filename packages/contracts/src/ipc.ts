@@ -1073,6 +1073,8 @@ export interface DesktopBridge {
   github: (
     request: Record<string, unknown>,
   ) => Promise<{ ok: true; data: unknown } | { ok: false; error: string }>;
+  /** CC3: the name Claude Code gives a session, read from its transcript; null until it has one. */
+  claudeSessionTitle: (request: { cwd: string; sessionId: string }) => Promise<string | null>;
   setNotificationBadge: (badge: { count: number; image: string | null }) => Promise<void>;
   onNotificationBadgeClear: (listener: () => void) => () => void;
   onTrackpadScrollBegin: (listener: () => void) => () => void;

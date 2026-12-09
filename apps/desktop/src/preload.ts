@@ -123,6 +123,7 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   restartAudioService: () => ipcRenderer.invoke(IpcChannels.RESTART_AUDIO_SERVICE_CHANNEL),
   showCompletionOverlay: (input) => ipcRenderer.invoke("cc3:completion-overlay", input),
   github: (request) => ipcRenderer.invoke("cc3:github", request),
+  claudeSessionTitle: (request) => ipcRenderer.invoke("cc3:claude-session", request),
   setNotificationBadge: (badge) =>
     ipcRenderer.invoke(IpcChannels.SET_NOTIFICATION_BADGE_CHANNEL, badge),
   onNotificationBadgeClear: (listener) => {

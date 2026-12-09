@@ -484,6 +484,7 @@ export default function Cc3Sidebar() {
           >
             {loose.map(row)}
           </ul>
+          <SidebarChromeFooter />
         </SidebarContent>
       </div>
       <Menu open={menu !== null} onOpenChange={(open) => (open ? undefined : setMenu(null))}>
@@ -562,7 +563,6 @@ export default function Cc3Sidebar() {
           }}
         />
       ) : null}
-      <SidebarChromeFooter />
     </>
   );
 }

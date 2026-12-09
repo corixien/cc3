@@ -27,6 +27,8 @@ import { finalizePromotedDraftThreadByRef } from "../composerDraftStore";
 import { threadEnvironment } from "../state/threads";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useStableCallback } from "../hooks/useStableCallback";
+
+const SESSION_TITLE_POLL_MS = 3_000;
 import { useClientSettings } from "../hooks/useSettings";
 import { Button } from "./ui/button";
 import { TerminalViewport } from "./ThreadTerminalDrawer";
@@ -113,6 +115,24 @@ export function ClaudeTuiPane(props: ClaudeTuiPaneProps) {
     if (!claudeReady && /Claude[\s\S]{0,200}?Code/.test(data)) setClaudeReady(true);
   });
   const giveUpWaiting = useStableCallback(() => setClaudeReady(true));
+  // CC3: the sidebar shows the name Claude Code gives the session. Claude sets it after the first
+  // turns and on /rename, so the transcript is read again every few seconds.
+  const syncSessionTitle = useStableCallback(() => {
+    void window.desktopBridge
+      ?.claudeSessionTitle({ cwd: props.cwd, sessionId: threadId })
+      .then((title) => {
+        if (!title || title === lastTitleRef.current) return;
+        lastTitleRef.current = title;
+        void updateMetadata({ environmentId, input: { threadId, title } });
+      });
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- polls the session file while the chat is open
+  useEffect(() => {
+    if (!threadReady) return;
+    syncSessionTitle();
+    const timer = setInterval(syncSessionTitle, SESSION_TITLE_POLL_MS);
+    return () => clearInterval(timer);
+  }, [threadReady, syncSessionTitle]);
   const handleTitle = useStableCallback((raw: string) => {
     const title = raw
       .replace(/^[^\p{L}\p{N}]+/u, "")
