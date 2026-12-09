@@ -124,6 +124,7 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   showCompletionOverlay: (input) => ipcRenderer.invoke("cc3:completion-overlay", input),
   github: (request) => ipcRenderer.invoke("cc3:github", request),
   claudeSessionTitle: (request) => ipcRenderer.invoke("cc3:claude-session", request),
+  claudeSessions: (request) => ipcRenderer.invoke("cc3:claude-sessions", request),
   setNotificationBadge: (badge) =>
     ipcRenderer.invoke(IpcChannels.SET_NOTIFICATION_BADGE_CHANNEL, badge),
   onNotificationBadgeClear: (listener) => {

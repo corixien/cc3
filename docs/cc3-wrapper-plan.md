@@ -32,12 +32,12 @@ service, `ClaudeAdapterV2.ts`) yields a `ClaudeAgentSdkQuerySession` (`messages`
 
 ## Per-CLI event sources
 
-| CLI | Structured source | Input | Approvals |
-| --- | --- | --- | --- |
-| Claude Code | `~/.claude/projects/<cwd>/<session>.jsonl` (tail), `--session-id` / `--resume` | bracketed paste + Enter | `PermissionRequest`/`PreToolUse` hook injected via `--settings`, HTTP callback |
-| Codex | `~/.codex/sessions/**/rollout-*.jsonl` (tail) | paste + Enter | `notify`/hooks config, else keep app-server |
-| OpenCode, Kilo Code | their local HTTP server + SSE (`opencode serve`, TUI `attach`) | server API | server permission API |
-| ACP agents (Cursor, Grok, Kiro, Pi, Muse, ...) | unchanged (ACP is already a wrapper protocol) | | |
+| CLI                                            | Structured source                                                              | Input                   | Approvals                                                                      |
+| ---------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------- | ------------------------------------------------------------------------------ |
+| Claude Code                                    | `~/.claude/projects/<cwd>/<session>.jsonl` (tail), `--session-id` / `--resume` | bracketed paste + Enter | `PermissionRequest`/`PreToolUse` hook injected via `--settings`, HTTP callback |
+| Codex                                          | `~/.codex/sessions/**/rollout-*.jsonl` (tail)                                  | paste + Enter           | `notify`/hooks config, else keep app-server                                    |
+| OpenCode, Kilo Code                            | their local HTTP server + SSE (`opencode serve`, TUI `attach`)                 | server API              | server permission API                                                          |
+| ACP agents (Cursor, Grok, Kiro, Pi, Muse, ...) | unchanged (ACP is already a wrapper protocol)                                  |                         |                                                                                |
 
 ## Spike results (2026-11-20, Claude Code 2.1.304)
 
@@ -79,3 +79,10 @@ service, `ClaudeAdapterV2.ts`) yields a `ClaudeAgentSdkQuerySession` (`messages`
   `--resume`/`--fork-session`, background task control via TUI only.
 - Versioned transcript formats: the mapper is isolated and covered by fixture tests recorded from
   real sessions.
+
+## Status (2026-12-09)
+
+- The TUI transport is the default for Claude chats on this branch (`cc3-windows`); the SDK path stays for other uses.
+- Windows: the TUI runs in Git Bash (`cc3TuiWindows.ts`). Shims print native paths and accept ConPTY devices. CC3 answers the folder trust dialog itself.
+- Chat list: Claude Code sessions from `~/.claude` become chats whose id is the session id (`Cc3ClaudeSessionSync.tsx`, `cc3ClaudeSession.ts`). The TUI resumes them with `--resume`.
+- Open: `/resume` in the TUI should select the matching chat instead of Claude's picker (not started).

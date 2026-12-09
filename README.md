@@ -8,11 +8,12 @@
 
 CC3 runs the actual Claude Code terminal UI in every chat. Next to it you get a built-in browser, a file explorer with previews, a terminal drawer and a chat list with live status. Claude knows it is running inside CC3 and uses these panels to show you things.
 
-CC3 is a fork of [T3 Code](https://github.com/pingdotgg/t3code) (MIT) for the Linux desktop and Android. It stays mergeable with upstream.
+CC3 is a fork of [T3 Code](https://github.com/pingdotgg/t3code) (MIT) for the Linux and Windows desktop and Android. It stays mergeable with upstream.
 
 ## What you get
 
 - **The real Claude Code.** Each chat is the Claude Code TUI, with its own theme, font and CC3 logo. Your subscription, your `~/.claude` settings, skills and MCP servers all apply. New chats can start in skip-permissions mode (a setting).
+- **Chat list = your Claude Code sessions.** Every session on this machine shows up as a chat, in its own folder, with the name Claude Code gives it. Renaming a chat works from the sidebar, and `/clear` in a chat starts a new one, like the plus button.
 - **Chat list with status.** Folders for your chats, a spinner while Claude works, a yellow dot when it needs you, and a green dot when a chat finished while you were away. The dot goes away once you look at the chat.
 - **Completion notification.** When a chat finishes while CC3 is in the background, a large card with a sound appears in the middle of the screen. Click it to open the chat, click outside to dismiss it.
 - **Claude can use CC3.** It opens websites in the built-in browser, types commands that need you (such as `sudo`) into the terminal drawer and reads the result, and opens files in the file explorer. The matching panel comes to the front by itself.
@@ -24,7 +25,7 @@ CC3 is a fork of [T3 Code](https://github.com/pingdotgg/t3code) (MIT) for the Li
 
 ## Run it
 
-CC3 is built from source. You need Node, pnpm and an installed, signed-in [Claude Code](https://claude.com/product/claude-code) (`claude auth login`).
+CC3 is built from source. You need Node, pnpm and an installed, signed-in [Claude Code](https://claude.com/product/claude-code) (`claude auth login`). On Windows, Claude Code also needs [Git for Windows](https://git-scm.com/download/win), because the chat terminal runs in its Git Bash.
 
 ```bash
 pnpm install

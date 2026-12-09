@@ -44,3 +44,8 @@ already in the repo, so the work is configuration, branding and a local build ch
 - Package id / signing keystore location (proposal: `dev.corixien.cc3`, keystore outside repo).
 - Release channel: sideload APK only, or also an update check against GitHub releases of `corixien/cc3`.
 - Keep Clerk/T3 Connect code in the tree (merge-friendly, disabled) vs. remove it.
+
+## Status (2026-12-09)
+
+- Done on `cc3-windows`: package ids `dev.corixien.cc3` (+ `.dev`, `.preview`), CC3 app name, Android-only mobile changes (no iOS brand assets).
+- Not done: Android build and signing, cloud sign-in removal, pairing screen for a CC3 desktop server, and the chat list parity (the sidebar sync exists on desktop only).

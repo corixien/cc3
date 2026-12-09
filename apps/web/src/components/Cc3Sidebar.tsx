@@ -29,6 +29,7 @@ import { useThreadActions } from "../hooks/useThreadActions";
 import { threadEnvironment } from "../state/threads";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { Cc3RenameChatDialog } from "./Cc3RenameChatDialog";
+import { Cc3ClaudeSessionSync } from "./Cc3ClaudeSessionSync";
 import { cn } from "../lib/utils";
 import { readLocalApi } from "../localApi";
 import { useSplitViewStore } from "../splitViewStore";
@@ -330,162 +331,169 @@ export default function Cc3Sidebar() {
   return (
     <>
       <Cc3CompletionNotifier />
+      <Cc3ClaudeSessionSync />
       <SidebarChromeHeader isElectron={isElectron} />
-      <div className="min-h-0 px-2 pt-2">
-        <SidebarContent>
-          <div className="flex items-center gap-1 pb-3">
-            <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-sm text-sidebar-muted-foreground hover:bg-sidebar-row-hover focus-within:bg-sidebar-row-hover">
-              <SearchIcon className="size-4 shrink-0" />
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.currentTarget.value)}
-                placeholder={gt("Search", { $context: "search field placeholder" })}
-                aria-label={gt("Search chats")}
-                className="min-w-0 flex-1 bg-transparent text-sidebar-foreground outline-none placeholder:text-sidebar-muted-foreground"
-              />
-              {query ? (
-                <button type="button" aria-label={gt("Clear search")} onClick={() => setQuery("")}>
-                  <XIcon className="size-3.5" />
-                </button>
-              ) : null}
-            </div>
-            <Menu>
-              <MenuTrigger
-                render={
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-2">
+          <SidebarContent>
+            <div className="flex items-center gap-1 pb-3">
+              <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-sm text-sidebar-muted-foreground hover:bg-sidebar-row-hover focus-within:bg-sidebar-row-hover">
+                <SearchIcon className="size-4 shrink-0" />
+                <input
+                  value={query}
+                  onChange={(event) => setQuery(event.currentTarget.value)}
+                  placeholder={gt("Search", { $context: "search field placeholder" })}
+                  aria-label={gt("Search chats")}
+                  className="min-w-0 flex-1 bg-transparent text-sidebar-foreground outline-none placeholder:text-sidebar-muted-foreground"
+                />
+                {query ? (
                   <button
                     type="button"
-                    aria-label={gt("Sort chats")}
-                    className="flex size-8 shrink-0 items-center justify-center rounded-md text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
-                  />
-                }
-              >
-                <ArrowUpDownIcon className="size-4" />
-              </MenuTrigger>
-              <MenuPopup align="end" side="bottom" className="min-w-52">
-                <MenuGroup>
-                  <MenuGroupLabel>{gt("Sort chats")}</MenuGroupLabel>
-                  <MenuRadioGroup
-                    value={sort}
-                    onValueChange={(value) =>
-                      setState((current) => ({ ...current, sort: value as SortMode }))
-                    }
+                    aria-label={gt("Clear search")}
+                    onClick={() => setQuery("")}
                   >
-                    <MenuRadioItem value="recent">{gt("Recently active")}</MenuRadioItem>
-                    <MenuRadioItem value="alpha">{gt("Alphabetical")}</MenuRadioItem>
-                    <MenuRadioItem value="manual">{gt("Manual (drag to reorder)")}</MenuRadioItem>
-                  </MenuRadioGroup>
-                </MenuGroup>
-                <MenuSeparator />
-                <MenuCheckboxItem
-                  checked={groupsManual}
-                  disabled={sort === "manual"}
-                  onCheckedChange={(checked) =>
-                    setState((current) => ({ ...current, groupsManual: checked }))
-                  }
-                >
-                  {gt("Groups in my own order")}
-                </MenuCheckboxItem>
-              </MenuPopup>
-            </Menu>
-            <button
-              type="button"
-              aria-label={gt("New chat")}
-              onClick={newChat}
-              disabled={homeEnvironmentId === null}
-              className="flex size-8 shrink-0 items-center justify-center rounded-md text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground disabled:opacity-50"
-            >
-              <PlusIcon className="size-4" />
-            </button>
-          </div>
-          {folders.map((folder) => {
-            const inFolder = folderThreads(folder.id);
-            const working = inFolder.some((thread) => statusOf(thread) !== null);
-            return (
-              <section
-                key={folder.id}
-                className="mb-4"
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={() => {
-                  const dragged = drag.current;
-                  if (dragged?.kind === "chat") assign(dragged.id, folder.id);
-                  drag.current = null;
-                }}
-              >
-                <div
-                  draggable={editing !== folder.id}
-                  onDragStart={() => (drag.current = { kind: "folder", id: folder.id })}
-                  onDragOver={(event) => event.preventDefault()}
-                  onDrop={(event) => {
-                    if (drag.current?.kind === "folder") {
-                      event.stopPropagation();
-                      dropFolderOn(folder.id);
-                    }
-                  }}
-                  onContextMenu={(event) => {
-                    event.preventDefault();
-                    setMenu({
-                      x: event.clientX,
-                      y: event.clientY,
-                      kind: "folder",
-                      folderId: folder.id,
-                    });
-                  }}
-                  className="mb-1 flex h-8 items-center gap-1 rounded-md px-2.5 text-base font-medium text-sidebar-foreground hover:bg-sidebar-row-hover"
-                >
-                  {editing === folder.id ? (
-                    <input
-                      autoFocus
-                      defaultValue={folder.name}
-                      onBlur={(event) => {
-                        const name = event.currentTarget.value.trim();
-                        if (name) patchFolder(folder.id, { name });
-                        setEditing(null);
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") event.currentTarget.blur();
-                        if (event.key === "Escape") setEditing(null);
-                      }}
-                      className="min-w-0 flex-1 rounded bg-transparent px-1 outline-1 outline-ring"
-                    />
-                  ) : (
+                    <XIcon className="size-3.5" />
+                  </button>
+                ) : null}
+              </div>
+              <Menu>
+                <MenuTrigger
+                  render={
                     <button
                       type="button"
-                      aria-label={folder.collapsed ? gt("Expand folder") : gt("Collapse folder")}
-                      onClick={() => patchFolder(folder.id, { collapsed: !folder.collapsed })}
-                      className="flex min-w-0 items-center gap-1.5 text-left"
+                      aria-label={gt("Sort chats")}
+                      className="flex size-8 shrink-0 items-center justify-center rounded-md text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
+                    />
+                  }
+                >
+                  <ArrowUpDownIcon className="size-4" />
+                </MenuTrigger>
+                <MenuPopup align="end" side="bottom" className="min-w-52">
+                  <MenuGroup>
+                    <MenuGroupLabel>{gt("Sort chats")}</MenuGroupLabel>
+                    <MenuRadioGroup
+                      value={sort}
+                      onValueChange={(value) =>
+                        setState((current) => ({ ...current, sort: value as SortMode }))
+                      }
                     >
-                      <span className="truncate">{folder.name}</span>
-                      {folder.collapsed ? (
-                        <ChevronRightIcon className="size-3.5 shrink-0 text-sidebar-muted-foreground" />
-                      ) : (
-                        <ChevronDownIcon className="size-3.5 shrink-0 text-sidebar-muted-foreground" />
-                      )}
-                    </button>
+                      <MenuRadioItem value="recent">{gt("Recently active")}</MenuRadioItem>
+                      <MenuRadioItem value="alpha">{gt("Alphabetical")}</MenuRadioItem>
+                      <MenuRadioItem value="manual">{gt("Manual (drag to reorder)")}</MenuRadioItem>
+                    </MenuRadioGroup>
+                  </MenuGroup>
+                  <MenuSeparator />
+                  <MenuCheckboxItem
+                    checked={groupsManual}
+                    disabled={sort === "manual"}
+                    onCheckedChange={(checked) =>
+                      setState((current) => ({ ...current, groupsManual: checked }))
+                    }
+                  >
+                    {gt("Groups in my own order")}
+                  </MenuCheckboxItem>
+                </MenuPopup>
+              </Menu>
+              <button
+                type="button"
+                aria-label={gt("New chat")}
+                onClick={newChat}
+                disabled={homeEnvironmentId === null}
+                className="flex size-8 shrink-0 items-center justify-center rounded-md text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground disabled:opacity-50"
+              >
+                <PlusIcon className="size-4" />
+              </button>
+            </div>
+            {folders.map((folder) => {
+              const inFolder = folderThreads(folder.id);
+              const working = inFolder.some((thread) => statusOf(thread) !== null);
+              return (
+                <section
+                  key={folder.id}
+                  className="mb-4"
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={() => {
+                    const dragged = drag.current;
+                    if (dragged?.kind === "chat") assign(dragged.id, folder.id);
+                    drag.current = null;
+                  }}
+                >
+                  <div
+                    draggable={editing !== folder.id}
+                    onDragStart={() => (drag.current = { kind: "folder", id: folder.id })}
+                    onDragOver={(event) => event.preventDefault()}
+                    onDrop={(event) => {
+                      if (drag.current?.kind === "folder") {
+                        event.stopPropagation();
+                        dropFolderOn(folder.id);
+                      }
+                    }}
+                    onContextMenu={(event) => {
+                      event.preventDefault();
+                      setMenu({
+                        x: event.clientX,
+                        y: event.clientY,
+                        kind: "folder",
+                        folderId: folder.id,
+                      });
+                    }}
+                    className="mb-1 flex h-8 items-center gap-1 rounded-md px-2.5 text-base font-medium text-sidebar-foreground hover:bg-sidebar-row-hover"
+                  >
+                    {editing === folder.id ? (
+                      <input
+                        autoFocus
+                        defaultValue={folder.name}
+                        onBlur={(event) => {
+                          const name = event.currentTarget.value.trim();
+                          if (name) patchFolder(folder.id, { name });
+                          setEditing(null);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") event.currentTarget.blur();
+                          if (event.key === "Escape") setEditing(null);
+                        }}
+                        className="min-w-0 flex-1 rounded bg-transparent px-1 outline-1 outline-ring"
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        aria-label={folder.collapsed ? gt("Expand folder") : gt("Collapse folder")}
+                        onClick={() => patchFolder(folder.id, { collapsed: !folder.collapsed })}
+                        className="flex min-w-0 items-center gap-1.5 text-left"
+                      >
+                        <span className="truncate">{folder.name}</span>
+                        {folder.collapsed ? (
+                          <ChevronRightIcon className="size-3.5 shrink-0 text-sidebar-muted-foreground" />
+                        ) : (
+                          <ChevronDownIcon className="size-3.5 shrink-0 text-sidebar-muted-foreground" />
+                        )}
+                      </button>
+                    )}
+                    <span className="ms-auto flex items-center gap-1.5 text-xs font-normal text-sidebar-muted-foreground tabular-nums">
+                      {folder.collapsed && working ? <StatusMark status="working" /> : null}
+                      {inFolder.length}
+                    </span>
+                  </div>
+                  {folder.collapsed ? null : (
+                    <ul className="flex flex-col gap-px">{inFolder.map(row)}</ul>
                   )}
-                  <span className="ms-auto flex items-center gap-1.5 text-xs font-normal text-sidebar-muted-foreground tabular-nums">
-                    {folder.collapsed && working ? <StatusMark status="working" /> : null}
-                    {inFolder.length}
-                  </span>
-                </div>
-                {folder.collapsed ? null : (
-                  <ul className="flex flex-col gap-px">{inFolder.map(row)}</ul>
-                )}
-              </section>
-            );
-          })}
-          <ul
-            className="flex flex-col gap-px"
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={() => {
-              const dragged = drag.current;
-              if (dragged?.kind === "chat") assign(dragged.id, null);
-              drag.current = null;
-            }}
-          >
-            {loose.map(row)}
-          </ul>
-          <SidebarChromeFooter />
-        </SidebarContent>
+                </section>
+              );
+            })}
+            <ul
+              className="flex flex-col gap-px"
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={() => {
+                const dragged = drag.current;
+                if (dragged?.kind === "chat") assign(dragged.id, null);
+                drag.current = null;
+              }}
+            >
+              {loose.map(row)}
+            </ul>
+          </SidebarContent>
+        </div>
+        <SidebarChromeFooter />
       </div>
       <Menu open={menu !== null} onOpenChange={(open) => (open ? undefined : setMenu(null))}>
         {menu ? (

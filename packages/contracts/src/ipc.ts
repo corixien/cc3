@@ -1075,6 +1075,12 @@ export interface DesktopBridge {
   ) => Promise<{ ok: true; data: unknown } | { ok: false; error: string }>;
   /** CC3: the name Claude Code gives a session, read from its transcript; null until it has one. */
   claudeSessionTitle: (request: { cwd: string; sessionId: string }) => Promise<string | null>;
+  /** CC3: the Claude Code sessions on this machine, newest first. */
+  claudeSessions: (request: {
+    limit: number;
+  }) => Promise<
+    ReadonlyArray<{ sessionId: string; cwd: string; title: string | null; lastActiveAt: string }>
+  >;
   setNotificationBadge: (badge: { count: number; image: string | null }) => Promise<void>;
   onNotificationBadgeClear: (listener: () => void) => () => void;
   onTrackpadScrollBegin: (listener: () => void) => () => void;
