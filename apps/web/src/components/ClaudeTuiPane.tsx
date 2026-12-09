@@ -9,6 +9,7 @@ import {
   type ThreadId,
 } from "@t3tools/contracts";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { openCommandPalette } from "../commandPaletteBus";
 import { bumpGitActivity } from "../githubActivity";
 import { getClaudeCwd, normalizeCwd, setClaudeCwd } from "../claudeCwd";
 import { useGT } from "gt-react";
@@ -204,6 +205,12 @@ export function ClaudeTuiPane(props: ClaudeTuiPaneProps) {
   const handleSubmitLine = useStableCallback((line: string) => {
     if (line === "/new" || line === "/clear") {
       props.onNewChat();
+      return true;
+    }
+    // Every Claude session is a chat, so the chat search replaces Claude's own picker.
+    const resume = /^\/resume(?:\s+(.*))?$/.exec(line.trim());
+    if (resume) {
+      openCommandPalette({ query: resume[1]?.trim() ?? "" });
       return true;
     }
     // A typed `!cd dir` or `/cd dir` runs without a hook, so move the file tree from the line itself.
