@@ -111,7 +111,14 @@ export function ClaudeTuiPane(props: ClaudeTuiPaneProps) {
       .replace(/^[^\p{L}\p{N}]+/u, "")
       .trim()
       .slice(0, 80);
-    if (!threadReady || title.length === 0 || /^claude( code)?$/i.test(title)) return;
+    // The shell sets its own path as the title before Claude starts; that is not a chat title.
+    if (
+      !threadReady ||
+      title.length === 0 ||
+      /^claude( code)?$/i.test(title) ||
+      /^[A-Za-z]:[\\/]|\.exe$/i.test(title)
+    )
+      return;
     if (title === lastTitleRef.current) return;
     lastTitleRef.current = title;
     void updateMetadata({ environmentId, input: { threadId, title } });

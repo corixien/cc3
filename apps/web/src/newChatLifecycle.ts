@@ -1,11 +1,16 @@
 // CC3: a new chat is a real server thread from the moment "+" is pressed, so its provider session
 // can start before the first message. An empty chat that is left unused is deleted again.
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ModelSelection, ScopedProjectRef, ThreadId } from "@t3tools/contracts";
 import type { AnyRouter } from "@tanstack/react-router";
 import type { AtomRegistry } from "effect/reactivity";
 
-import { useComposerDraftStore, type DraftId } from "./composerDraftStore";
+import {
+  finalizePromotedDraftThreadByRef,
+  useComposerDraftStore,
+  type DraftId,
+} from "./composerDraftStore";
 import { resolveProjectDefaultProviderModelSelection } from "./providerInstances";
 import { appAtomRegistry } from "./rpc/atomRegistry";
 import { environmentServerConfigsAtom } from "./state/server";
@@ -116,6 +121,10 @@ export async function materializeNewChat(
   );
   if (result._tag === "Success") {
     trackNewChat({ environmentId: input.projectRef.environmentId, threadId: session.threadId });
+    // The draft on screen hands over to its thread route, the same way a sent draft does.
+    finalizePromotedDraftThreadByRef(
+      scopeThreadRef(input.projectRef.environmentId, session.threadId),
+    );
   }
 }
 
