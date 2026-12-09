@@ -213,6 +213,7 @@ export interface TerminalOutputHooks {
   readonly onGitActivity?: () => void;
   readonly onOpenFile?: (path: string) => void;
   readonly transform?: (data: string) => string;
+  readonly onOutput?: (data: string) => void;
 }
 
 export function writeTerminalOutputUpdate(
@@ -220,6 +221,7 @@ export function writeTerminalOutputUpdate(
   update: TerminalOutputUpdate,
   hooks?: TerminalOutputHooks,
 ): void {
+  if ("data" in update) hooks?.onOutput?.(update.data);
   if (update.type === "reset") {
     terminal.resetAndWrite(hooks?.transform ? hooks.transform(update.data) : update.data);
   } else if (update.type === "append") {
@@ -567,6 +569,7 @@ interface TerminalViewportProps {
   providerInstanceId?: ProviderInstanceId;
   onSessionExited: () => void;
   onTitleChange?: (title: string) => void;
+  onOutput?: (data: string) => void;
   onTerminalCommand?: (command: string) => void;
   onCwdChange?: (cwd: string) => void;
   onGitActivity?: () => void;
@@ -610,6 +613,7 @@ function TerminalSessionViewport({
   providerInstanceId,
   onSessionExited,
   onTitleChange,
+  onOutput,
   onTerminalCommand,
   onCwdChange,
   onGitActivity,
@@ -876,7 +880,9 @@ function TerminalSessionViewport({
         writeTerminalOutputUpdate(
           terminal,
           initialOutput,
-          onTitleChange ? { transform: replaceClaudeMascot } : undefined,
+          onTitleChange || onOutput
+            ? { transform: replaceClaudeMascot, ...(onOutput ? { onOutput } : {}) }
+            : undefined,
         );
       }
       outputCursorRef.current = initialOutput.cursor;
@@ -911,6 +917,7 @@ function TerminalSessionViewport({
                 });
               },
               ...(onTitleChange ? { onTitle: onTitleChange, transform: replaceClaudeMascot } : {}),
+              ...(onOutput ? { onOutput } : {}),
               ...(onTerminalCommand ? { onTerminalCommand } : {}),
               ...(onCwdChange ? { onCwdChange } : {}),
               ...(onGitActivity ? { onGitActivity } : {}),
@@ -1345,6 +1352,7 @@ function TerminalSessionViewport({
     onCwdChange,
     onGitActivity,
     onTitleChange,
+    onOutput,
     terminalId,
     terminalSessionAtom,
     threadId,

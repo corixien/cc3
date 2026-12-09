@@ -6,9 +6,9 @@ import {
   type ThreadId,
   VcsProcessSpawnError,
 } from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import { foldLatinDiacritics, newProjectFolderName } from "@t3tools/shared/path";
 // CC3: "without a project" opens the user's home directory, like running `claude` in a fresh terminal.
-// oxlint-disable-next-line t3code/no-node-builtin-imports -- the home directory is a host fact.
 import * as NodeOS from "node:os";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
@@ -312,7 +312,12 @@ const make = Effect.gen(function* () {
     function* () {
       const probedRoot = yield* scratchProbe.pipe(Effect.flatMap(Effect.fromResult));
       yield* makeScratchFolder(probedRoot);
-      const workspaceRoot = NodeOS.homedir();
+      // CC3: chats without a project work in Documents\code on Windows, in the home folder elsewhere.
+      const workspaceRoot =
+        (yield* HostProcess.Platform) === "win32"
+          ? path.join(NodeOS.homedir(), "Documents", "code")
+          : NodeOS.homedir();
+      yield* makeScratchFolder(workspaceRoot);
       const id = yield* random
         .uuidV4()
         .pipe(Effect.mapError((cause) => new ScratchProjectError({ workspaceRoot, cause })));

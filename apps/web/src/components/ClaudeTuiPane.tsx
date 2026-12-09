@@ -30,6 +30,7 @@ import { useStableCallback } from "../hooks/useStableCallback";
 import { useClientSettings } from "../hooks/useSettings";
 import { Button } from "./ui/button";
 import { TerminalViewport } from "./ThreadTerminalDrawer";
+import { ClaudeStartingIndicator } from "./ClaudeStartingIndicator";
 
 export interface ClaudeTuiPaneProps {
   readonly environmentId: EnvironmentId;
@@ -65,6 +66,7 @@ export function ClaudeTuiPane(props: ClaudeTuiPaneProps) {
   const [fontReady, setFontReady] = useState(false);
   const [threadReady, setThreadReady] = useState(!isDraft);
   const [exited, setExited] = useState(false);
+  const [claudeReady, setClaudeReady] = useState(false);
   const [restarts, setRestarts] = useState(0);
   const createdRef = useRef(false);
 
@@ -106,6 +108,11 @@ export function ClaudeTuiPane(props: ClaudeTuiPaneProps) {
   });
 
   // Claude sets the terminal title to its session summary; the chat list shows it.
+  // The welcome box names Claude; the cells around the name can move, so the match is loose.
+  const handleOutput = useStableCallback((data: string) => {
+    if (!claudeReady && /Claude[\s\S]{0,200}?Code/.test(data)) setClaudeReady(true);
+  });
+  const giveUpWaiting = useStableCallback(() => setClaudeReady(true));
   const handleTitle = useStableCallback((raw: string) => {
     const title = raw
       .replace(/^[^\p{L}\p{N}]+/u, "")
@@ -222,6 +229,7 @@ export function ClaudeTuiPane(props: ClaudeTuiPaneProps) {
           providerInstanceId={props.modelSelection.instanceId}
           onSessionExited={() => setExited(true)}
           onTitleChange={handleTitle}
+          onOutput={handleOutput}
           onTerminalCommand={handleTerminalCommand}
           onOpenFile={handleOpenFile}
           onCwdChange={handleCwdChange}
@@ -232,12 +240,16 @@ export function ClaudeTuiPane(props: ClaudeTuiPaneProps) {
           keybindings={props.keybindings}
         />
       ) : null}
+      {fontReady && threadReady && !claudeReady && !exited ? (
+        <ClaudeStartingIndicator onTimeout={giveUpWaiting} />
+      ) : null}
       {exited ? (
         <div className="absolute inset-x-0 bottom-3 flex justify-center">
           <Button
             size="sm"
             onClick={() => {
               setExited(false);
+              setClaudeReady(false);
               setRestarts((count) => count + 1);
             }}
           >
